@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>강나루현대아파트 주차 위치</title>
+  <meta name="description" content="강나루현대아파트 주차 위치 기록 앱">
+  <meta name="theme-color" content="#e33122">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="주차위치">
+  <style>
+    :root {
+      --shell: #111419;
+      --paper: #f6f6f2;
+      --ink: #141a20;
+      --soft: #7b858e;
+      --line: #d7d9d6;
+      --zone: #e1e4e1;
+      --spot: #fbfbf7;
+      --spot-line: #b7bec3;
+      --red: #e33122;
+      --red-dark: #a91d15;
+      --side: #747d89;
+      --side-dark: #59636f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--shell);
+      color: var(--ink);
+      font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    .frame {
+      width: min(1380px, calc(100vw - 28px));
+      min-height: calc(100vh - 28px);
+      margin: 14px auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      background: var(--paper);
+      overflow: hidden;
+      border: 1px solid #2b2e33;
+    }
+
+    .guide {
+      display: grid;
+      grid-template-columns: 138px minmax(790px, 1fr);
+      grid-template-rows: auto 1fr 58px;
+      min-width: 0;
+    }
+
+    .mast {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 78px;
+      padding: 0 30px;
+    }
+
+    .pin {
+      width: 52px;
+      height: 30px;
+      background: var(--red);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
+    }
+
+    .mast h1 {
+      margin: 0;
+      color: var(--red);
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .mast span {
+      color: #a6acb0;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .floor-rail {
+      padding: 10px 0 0 34px;
+    }
+
+    .floor-label {
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: 0;
+      line-height: .95;
+    }
+
+    .legend {
+      margin-top: 28px;
+      display: grid;
+      gap: 10px;
+      color: #545d66;
+      font-size: 13px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--red);
+    }
+
+    .legend-dot.gray { background: #aeb6bb; }
+    .legend-dot.dark { background: #505a64; }
+
+    .legend-stair {
+      width: 14px;
+      height: 12px;
+      display: inline-block;
+      background: #505a64;
+      clip-path: polygon(0 72%, 32% 72%, 32% 48%, 58% 48%, 58% 24%, 100% 24%, 100% 42%, 72% 42%, 72% 66%, 46% 66%, 46% 90%, 0 90%);
+    }
+
+    .map-area {
+      position: relative;
+      min-width: 0;
+      padding: 0 24px 10px 0;
+    }
+
+    .map {
+      position: relative;
+      width: 100%;
+      min-width: 840px;
+      height: 560px;
+      background: #fff;
+      border-radius: 28px;
+      overflow: visible;
+    }
+
+    .zone {
+      position: absolute;
+      background: linear-gradient(180deg, #e8ebe8, #d8dcda);
+      border: 1px solid #c8cecf;
+      border-radius: 30px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.45);
+    }
+
+    .zone-title {
+      position: absolute;
+      left: 50%;
+      top: 49%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      font-size: 25px;
+      font-weight: 900;
+      color: #ffffff;
+      pointer-events: none;
+      white-space: nowrap;
+      text-shadow: 0 1px 8px rgba(20, 26, 32, .22);
+      background: rgba(20, 26, 32, .18);
+      border-radius: 999px;
+      padding: 3px 14px 5px;
+      backdrop-filter: blur(2px);
+    }
+
+    .spot {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--spot-line);
+      background: var(--spot);
+      color: #20272d;
+      padding: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      box-shadow: 0 1px 0 rgba(255,255,255,.7);
+      transition: background .12s ease, border .12s ease, box-shadow .12s ease, transform .12s ease;
+    }
+
+    .spot:hover {
+      transform: translateY(-1px);
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(227, 49, 34, .12);
+    }
+
+    .spot.selected, .spot.saved {
+      background: #fff0ed;
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(227, 49, 34, .14);
+    }
+
+    .spot.saved::after {
+      content: "";
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 0 4px rgba(227, 49, 34, .18);
+    }
+
+    .spot b {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .spot.vertical b { transform: none; }
+
+    .stair, .ramp {
+      position: absolute;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.1;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .stair {
+      border: 0;
+      background: transparent;
+      color: #111;
+      overflow: visible;
+    }
+
+    .stair svg {
+      width: 30px;
+      height: 24px;
+      fill: #111;
+      opacity: .92;
+    }
+
+    .stair span {
+      display: none;
+    }
+
+    .ramp {
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      padding: 0;
+      letter-spacing: 0;
+    }
+
+    .ramp::before {
+      content: "↕";
+      margin-right: 4px;
+      font-size: 16px;
+    }
+
+    .building-label {
+      position: absolute;
+      z-index: 6;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .82);
+      border: 1px solid rgba(120, 128, 136, .28);
+      color: #3e4850;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0;
+      box-shadow: 0 6px 16px rgba(20, 26, 32, .08);
+      pointer-events: none;
+    }
+
+    .building-label::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      opacity: .82;
+    }
+
+    .editor {
+      background: #fff;
+      border-left: 1px solid var(--line);
+      padding: 18px;
+      margin-bottom: 10px;
+    }
+
+    .editor h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+
+    label {
+      display: block;
+      color: var(--soft);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fafafa;
+      color: var(--ink);
+      padding: 10px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 74px;
+      resize: vertical;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #3b444c;
+      border-radius: 999px;
+      padding: 6px 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip.active {
+      border-color: var(--red);
+      color: var(--red);
+      background: #fff4f2;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 40px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 4px;
+      color: var(--ink);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .btn.danger { color: var(--red-dark); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .history {
+      border-top: 1px solid var(--line);
+      margin-top: 16px;
+      padding-top: 12px;
+      max-height: 190px;
+      overflow: auto;
+    }
+
+    .history h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fafafa;
+      padding: 8px;
+      margin-bottom: 7px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .history-item strong { display: block; }
+    .history-item small, .muted { color: var(--soft); }
+
+    .bottom {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 58px;
+      padding: 0 30px;
+      background: linear-gradient(90deg, #202327, #14171b);
+      color: #fff;
+    }
+
+    .bottom-title {
+      color: #e86a60;
+      font-size: 13px;
+      font-weight: 900;
+      margin-right: 26px;
+    }
+
+    .tab {
+      min-width: 78px;
+      height: 30px;
+      border: 1px solid #3a4047;
+      border-radius: 999px;
+      background: #2a3036;
+      color: #d9dde0;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .side {
+      background: linear-gradient(180deg, #87909b, #606a76);
+      color: #fff;
+      display: none;
+      grid-template-rows: 126px repeat(6, 1fr);
+      min-height: 100%;
+    }
+
+    .side-logo {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 27px;
+      line-height: 1;
+      border-bottom: 1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.8);
+    }
+
+    .side-item {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.78);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .side-item.active {
+      background: #fff;
+      color: var(--red);
+      position: relative;
+    }
+
+    .side-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-top: 14px solid var(--red);
+      border-right: 14px solid transparent;
+    }
+
+    .current-strip {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #57616a;
+      font-size: 13px;
+    }
+
+    .current-strip strong {
+      color: var(--red);
+      font-size: 15px;
+    }
+
+    @media (max-width: 1120px) {
+      .frame {
+        width: 100%;
+        min-height: 100vh;
+        margin: 0;
+        grid-template-columns: 1fr;
+        border: 0;
+      }
+
+      .side { display: none; }
+      .guide {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+      }
+
+      .mast {
+        height: auto;
+        padding: 18px 18px 10px;
+        align-items: flex-start;
+      }
+
+      .pin {
+        width: 42px;
+        height: 28px;
+      }
+
+      .mast h1 {
+        font-size: 22px;
+      }
+
+      .mast span {
+        display: block;
+        margin-top: 3px;
+      }
+
+      .floor-rail {
+        order: 2;
+        padding: 8px 18px 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .floor-label {
+        font-size: 44px;
+      }
+
+      .legend {
+        margin-top: 0;
+        grid-template-columns: repeat(3, max-content);
+        gap: 10px;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .map-area {
+        order: 3;
+        padding: 8px 14px 12px;
+        overflow-x: auto;
+      }
+
+      .map {
+        min-width: 760px;
+        height: 520px;
+      }
+
+      .current-strip {
+        position: sticky;
+        left: 0;
+        right: auto;
+        bottom: auto;
+        margin-top: 10px;
+        width: calc(100vw - 28px);
+        background: #fff;
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--red);
+        padding: 10px 12px;
+        flex-wrap: wrap;
+      }
+
+      .bottom {
+        order: 1;
+        grid-column: auto;
+        height: auto;
+        padding: 10px 14px;
+        overflow-x: auto;
+      }
+
+      .bottom-title {
+        margin-right: 8px;
+        flex: 0 0 auto;
+      }
+
+      #tabs {
+        display: flex;
+        gap: 8px;
+      }
+
+      .tab {
+        min-width: 66px;
+      }
+
+      .editor {
+        position: static;
+        margin: 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding: 16px 18px 84px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        background: var(--paper);
+      }
+
+      .frame {
+        display: block;
+      }
+
+      .guide {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mast {
+        gap: 10px;
+      }
+
+      .mast h1 {
+        font-size: 20px;
+      }
+
+      .floor-rail {
+        grid-template-columns: 78px 1fr;
+      }
+
+      .legend {
+        font-size: 12px;
+      }
+
+      .map {
+        min-width: 0;
+        width: 100%;
+        height: min(62vh, 500px);
+        min-height: 410px;
+      }
+
+      .zone-title {
+        font-size: 21px;
+      }
+
+      .spot b {
+        font-size: 21px;
+      }
+
+      .editor {
+        display: block;
+      }
+
+      .actions {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(246, 246, 242, .96);
+        border-top: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+      }
+
+      .btn {
+        height: 46px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <main class="guide">
+      <header class="mast">
+        <div class="pin">P</div>
+        <h1>Parking Guide</h1>
+        <span>강나루현대아파트 · 양천로 507</span>
+      </header>
+
+      <aside class="floor-rail">
+        <div class="floor-label" id="floorBig">B3</div>
+        <div class="legend">
+          <div class="legend-item"><i class="legend-dot"></i>내 차</div>
+          <div class="legend-item"><i class="legend-dot gray"></i>주차 블록</div>
+          <div class="legend-item"><i class="legend-stair"></i>계단실/램프</div>
+        </div>
+      </aside>
+
+      <section class="map-area">
+        <div class="map" id="map"></div>
+        <div class="current-strip">
+          <span>현재 위치</span>
+          <strong id="currentPlace">아직 저장 안 됨</strong>
+          <span id="currentMemo">지도에서 번호 블록을 선택하세요.</span>
+        </div>
+      </section>
+
+      <footer class="bottom">
+        <div class="bottom-title">FLOOR MAP</div>
+        <nav id="tabs"></nav>
+      </footer>
+    </main>
+
+    <aside class="side">
+      <div class="side-logo">105<br>PARK</div>
+      <div class="side-item active">주차위치</div>
+      <div class="side-item">계단실</div>
+      <div class="side-item">램프입구</div>
+      <div class="side-item">최근기록</div>
+      <div class="side-item">메모</div>
+      <div class="side-item">저장</div>
+    </aside>
+  </div>
+
+  <aside class="editor">
+    <h2>위치 기록</h2>
+    <div class="field">
+      <label for="picked">선택</label>
+      <input id="picked" readonly placeholder="지도에서 번호 선택">
+    </div>
+    <div class="field">
+      <label for="detail">블록 안 세부 위치</label>
+      <select id="detail">
+        <option value="">선택 안 함</option>
+        <option>왼쪽 줄</option>
+        <option>가운데쯤</option>
+        <option>오른쪽 줄</option>
+        <option>입구쪽</option>
+        <option>안쪽</option>
+        <option>벽쪽</option>
+        <option>기둥 가까움</option>
+        <option>램프 가까움</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>단서</label>
+      <div class="chips" id="chips">
+        <button class="chip" type="button">동 입구 가까움</button>
+        <button class="chip" type="button">엘리베이터</button>
+        <button class="chip" type="button">계단실</button>
+        <button class="chip" type="button">기둥 옆</button>
+        <button class="chip" type="button">벽쪽</button>
+        <button class="chip" type="button">코너</button>
+        <button class="chip" type="button">자동차 램프</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="memo">메모</label>
+      <textarea id="memo" placeholder="예: B3층 2구역 2번, 왼쪽에서 세 번째쯤"></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="save" type="button" disabled>저장</button>
+      <button class="btn danger" id="clear" type="button">지우기</button>
+    </div>
+    <div class="history">
+      <h3>최근 기록</h3>
+      <div id="historyList" class="muted">기록이 없습니다.</div>
+    </div>
+  </aside>
+
+  <script>
+    const KEY = "gangnaru-hyundai-105-parking-guide-v3";
+    const floors = ["지상층", "B1층", "B2층", "B3층"];
+    const floorShort = { "지상층": "GL", "B1층": "B1", "B2층": "B2", "B3층": "B3" };
+    const state = load();
+    let activeFloor = state.activeFloor || "B3층";
+    let selected = null;
+
+    const tabs = document.getElementById("tabs");
+    const map = document.getElementById("map");
+    const floorBig = document.getElementById("floorBig");
+    const picked = document.getElementById("picked");
+    const detail = document.getElementById("detail");
+    const memo = document.getElementById("memo");
+    const chips = document.getElementById("chips");
+    const save = document.getElementById("save");
+    const clear = document.getElementById("clear");
+    const currentPlace = document.getElementById("currentPlace");
+    const currentMemo = document.getElementById("currentMemo");
+    const historyList = document.getElementById("historyList");
+
+    const zoneRects = [
+      [1, 1.5, 6, 25.5, 88],
+      [2, 28.2, 6, 38.2, 88],
+      [3, 67.2, 6, 31.5, 88]
+    ];
+
+    const standardSpots = [
+      [1,1,11,4,76,10], [1,2,11,22,76,10], [1,3,11,34,76,10], [1,4,10,55,76,10], [1,5,10,67,76,10], [1,6,11,88,76,10],
+      [2,1,3,4,13,70,"vertical"], [2,2,24,4,51,10], [2,3,24,22,51,10], [2,4,24,34,51,10], [2,5,24,55,51,10], [2,6,24,67,51,10], [2,7,84,4,13,70,"vertical"], [2,8,64,88,34,10],
+      [3,1,2,4,15,70,"vertical"], [3,2,20,4,76,10], [3,3,30,22,68,10], [3,4,30,34,68,10], [3,5,30,55,68,10], [3,6,30,67,68,10], [3,7,30,88,68,10]
+    ];
+
+    const groundSpots = [
+      [1,5,11,64,76,10], [1,6,12,86,76,10],
+      [2,2,14,4,64,10],
+      [3,1,68,4,15,70,"vertical"]
+    ];
+
+    const ramps = {
+      "지상층": [[1,-3,77,25,6,"B1 램프"], [3,84,77,26,6,"B1 램프"]],
+      "B1층": [[1,-3,15,25,6,"지상 램프"], [1,-2,77,25,6,"B2 램프"], [3,85,15,28,6,"지상 램프"], [3,84,77,26,6,"B2 램프"]],
+      "B2층": [[1,-3,15,25,6,"B1 램프"], [1,-2,77,25,6,"B3 램프"], [3,85,15,28,6,"B1 램프"], [3,84,77,26,6,"B3 램프"]],
+      "B3층": [[1,-3,15,25,6,"B2 램프"], [3,85,15,28,6,"B2 램프"]]
+    };
+
+    const stairs = {
+      "지상층": [[1,-12,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,85,3,16,13], [3,69,64,16,13]],
+      "B1층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]],
+      "B2층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]],
+      "B3층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]]
+    };
+
+    const buildingLabels = [
+      ["107동", 13, 10],
+      ["101동", 23, 86],
+      ["108동", 46, 10],
+      ["103동", 50, 92],
+      ["109동", 82, 10],
+      ["104동", 75, 86],
+      ["105동", 70, 25]
+    ];
+
+    renderAll();
+
+    chips.addEventListener("click", (event) => {
+      const chip = event.target.closest(".chip");
+      if (chip) chip.classList.toggle("active");
+    });
+
+    save.addEventListener("click", () => {
+      if (!selected) return;
+      const record = {
+        ...selected,
+        detail: detail.value,
+        memo: memo.value.trim(),
+        tags: [...document.querySelectorAll(".chip.active")].map((chip) => chip.textContent.trim()),
+        savedAt: new Date().toISOString()
+      };
+      state.current = record;
+      state.activeFloor = activeFloor;
+      state.history = [record, ...(state.history || [])].slice(0, 20);
+      persist();
+      renderAll();
+    });
+
+    clear.addEventListener("click", () => {
+      if (!state.current) return;
+      if (!confirm("현재 저장된 위치를 지울까요?")) return;
+      state.current = null;
+      persist();
+      renderAll();
+    });
+
+    function renderAll() {
+      renderTabs();
+      renderMap();
+      renderCurrent();
+      renderHistory();
+    }
+
+    function renderTabs() {
+      tabs.innerHTML = "";
+      floors.forEach((floor) => {
+        const btn = document.createElement("button");
+        btn.className = `tab${floor === activeFloor ? " active" : ""}`;
+        btn.type = "button";
+        btn.textContent = floorShort[floor];
+        btn.addEventListener("click", () => {
+          activeFloor = floor;
+          state.activeFloor = floor;
+          persist();
+          renderAll();
+        });
+        tabs.appendChild(btn);
+      });
+    }
+
+    function renderMap() {
+      floorBig.textContent = floorShort[activeFloor];
+      map.innerHTML = "";
+      zoneRects.forEach(([id, x, y, w, h]) => {
+        const zone = document.createElement("section");
+        zone.className = "zone";
+        zone.dataset.zone = id;
+        zone.style.left = `${x}%`;
+        zone.style.top = `${y}%`;
+        zone.style.width = `${w}%`;
+        zone.style.height = `${h}%`;
+        zone.innerHTML = `<div class="zone-title">${id}구역</div>`;
+        map.appendChild(zone);
+      });
+
+      (activeFloor === "지상층" ? groundSpots : standardSpots).forEach(addSpot);
+      (ramps[activeFloor] || []).forEach(addRamp);
+      (stairs[activeFloor] || []).forEach(addStair);
+      buildingLabels.forEach(addBuildingLabel);
+    }
+
+    function addSpot(data) {
+      const [zoneId, number, x, y, w, h, kind] = data;
+      const zone = map.querySelector(`[data-zone="${zoneId}"]`);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `spot${kind === "vertical" ? " vertical" : ""}`;
+      btn.style.left = `${x}%`;
+      btn.style.top = `${y}%`;
+      btn.style.width = `${w}%`;
+      btn.style.height = `${h}%`;
+      btn.innerHTML = `<b>${number}</b>`;
+      const item = { floor: activeFloor, zone: zoneId, number };
+      if (same(state.current, item)) btn.classList.add("saved");
+      if (same(selected, item)) btn.classList.add("selected");
+      btn.addEventListener("click", () => {
+        selected = item;
+        picked.value = label(item);
+        save.disabled = false;
+        renderMap();
+      });
+      zone.appendChild(btn);
+    }
+
+    function addRamp(data) {
+      const [zoneId, x, y, w, h, text] = data;
+      addFacility(zoneId, x, y, w, h, "ramp", text);
+    }
+
+    function addStair(data) {
+      const [zoneId, x, y, w, h] = data;
+      addFacility(zoneId, x, y, w, h, "stair", `${stairIcon()}<span>계단실</span>`);
+    }
+
+    function addFacility(zoneId, x, y, w, h, className, content) {
+      const zone = map.querySelector(`[data-zone="${zoneId}"]`);
+      const el = document.createElement("div");
+      el.className = className;
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.style.width = `${w}%`;
+      el.style.height = `${h}%`;
+      if (className === "stair") el.innerHTML = content;
+      else el.textContent = content;
+      zone.appendChild(el);
+    }
+
+    function addBuildingLabel(data) {
+      const [text, x, y] = data;
+      const el = document.createElement("div");
+      el.className = "building-label";
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.textContent = text;
+      map.appendChild(el);
+    }
+
+    function stairIcon() {
+      return `
+        <svg viewBox="0 0 72 54" aria-label="계단" role="img">
+          <path d="M4 40h18V28h16V16h16V4h14v18H52v12H36v12H4V40Z"></path>
+        </svg>
+      `;
+    }
+
+    function renderCurrent() {
+      if (!state.current) {
+        currentPlace.textContent = "아직 저장 안 됨";
+        currentMemo.textContent = "지도에서 번호 블록을 선택하세요.";
+        return;
+      }
+      currentPlace.textContent = label(state.current);
+      const parts = [state.current.detail, ...(state.current.tags || []), state.current.memo].filter(Boolean);
+      currentMemo.textContent = parts.length ? parts.join(" · ") : "세부 메모 없음";
+    }
+
+    function renderHistory() {
+      const history = state.history || [];
+      historyList.innerHTML = "";
+      if (!history.length) {
+        historyList.textContent = "기록이 없습니다.";
+        return;
+      }
+      history.forEach((record) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        const parts = [record.detail, ...(record.tags || []), record.memo].filter(Boolean);
+        item.innerHTML = `<strong>${label(record)}</strong><small>${formatDate(record.savedAt)}</small><div>${parts.join(" · ") || "세부 메모 없음"}</div>`;
+        item.addEventListener("click", () => {
+          activeFloor = record.floor;
+          selected = { floor: record.floor, zone: record.zone, number: record.number };
+          picked.value = label(selected);
+          detail.value = record.detail || "";
+          memo.value = record.memo || "";
+          document.querySelectorAll(".chip").forEach((chip) => {
+            chip.classList.toggle("active", (record.tags || []).includes(chip.textContent.trim()));
+          });
+          save.disabled = false;
+          renderAll();
+        });
+        historyList.appendChild(item);
+      });
+    }
+
+    function same(a, b) {
+      return a && b && a.floor === b.floor && a.zone === b.zone && a.number === b.number;
+    }
+
+    function label(record) {
+      return `${record.floor} ${record.zone}구역 ${record.number}번`;
+    }
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function load() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY)) || { history: [] };
+      } catch {
+        return { history: [] };
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
