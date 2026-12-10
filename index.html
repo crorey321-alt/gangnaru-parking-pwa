@@ -924,6 +924,13 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       el.style.height = `${h}%`;
       if (className === "stair") el.innerHTML = content;
       else el.textContent = content;
+      if (className === "ramp") {
+        // 램프 글씨는 한 줄로, 구역 안쪽 가장자리에 붙여 지도 밖으로 안 나가게
+        el.style.width = "auto";
+        el.style.whiteSpace = "nowrap";
+        if (x > 50) { el.style.left = "auto"; el.style.right = "3%"; }
+        else { el.style.left = "3%"; }
+      }
       zone.appendChild(el);
     }
 
