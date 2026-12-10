@@ -1,4 +1,4 @@
-const CACHE = "gangnaru-parking-v3";
+const CACHE = "gangnaru-parking-v4";
 const ASSETS = [
   "./",
   "./index.html",
