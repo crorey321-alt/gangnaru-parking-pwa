@@ -616,6 +616,20 @@ input::placeholder,textarea::placeholder{color:#7d848e}
 .history-item{background:#25292f;border-color:#353a42}
 .history-item strong{color:#fff}.history-item div{color:#cfd3d8}
 .history-item:hover{background:rgba(255,210,63,.1);border-color:#ffd23f}
+/* 넓은 화면(폴드 펼침·PC): 층 탭을 지도 카드 머리로, 지도를 한 화면에 (26.12.12) */
+@media (min-width: 860px){
+  .app{padding-top:10px}
+  .topbar{padding:10px 18px}
+  .content{padding-top:10px}
+  .floor-card{padding:14px}
+  .floor-card-head{align-items:center;margin-bottom:10px}
+  .floor-card-head .floor-tabs{flex:1;padding:0;gap:6px;justify-content:center}
+  .tab{width:auto;flex:1;max-width:84px;height:42px;font-size:15px;background:#1f2328;border-color:#2f343b;color:#cfd3d8;box-shadow:none}
+  .tab.active{background:#ffd23f;color:#111}
+  .dock{display:none}
+  .map{height:clamp(380px, calc(100dvh - 205px), 540px)}
+}
+}
 
 
   </style>
@@ -786,6 +800,7 @@ input::placeholder,textarea::placeholder{color:#7d848e}
     ];
 
     renderAll();
+    placeTabs();
 
     chips.addEventListener("click", (event) => {
       const chip = event.target.closest(".chip");
@@ -841,6 +856,15 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       renderCurrent();
       renderHistory();
     }
+
+    function placeTabs() {
+      const wideMq = window.matchMedia("(min-width: 860px)");
+      const head = document.querySelector(".floor-card-head");
+      const dock = document.querySelector(".dock");
+      if (wideMq.matches) head.insertBefore(tabs, head.querySelector(".legend"));
+      else dock.appendChild(tabs);
+    }
+    window.matchMedia("(min-width: 860px)").addEventListener("change", placeTabs);
 
     function renderTabs() {
       tabs.innerHTML = "";
