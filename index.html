@@ -7,6 +7,7 @@
   <meta name="description" content="강나루현대아파트 주차 위치 기록 앱">
   <meta name="theme-color" content="#121417">
   <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,7 +17,8 @@
   <meta name="apple-mobile-web-app-title" content="주차위치">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- 글씨체는 화면을 막지 않게 뒤에서 불러옴(지하에서 신호가 약해도 바로 열리게) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
   <style>
     :root {
       --page: #eef0f4;
@@ -629,9 +631,51 @@ input::placeholder,textarea::placeholder{color:#7d848e}
   .dock{display:none}
   .map{height:clamp(380px, calc(100dvh - 205px), 540px)}
 }
+/* 26.12.30 고침: 내 차 먼저, 폰 한 화면에 세 구역, 아이폰 위쪽 시계 자리 */
+.topbar{padding-top:calc(18px + env(safe-area-inset-top))}
+.col-left,.col-right{display:flex;flex-direction:column;gap:12px}
+.current-card{gap:2px}
+.current-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#currentTime{font-size:12.5px;font-weight:500;color:#cfd3d8;white-space:nowrap}
+.current-card strong{font-size:22px}
+.current-card.none strong{color:#cfd3d8;font-size:17px}
+#currentMemo{overflow-wrap:anywhere}
+.history-item div{overflow-wrap:anywhere}
+.spot{touch-action:manipulation}
+.spot.vertical::before{content:"";position:absolute;inset:0 -6px}
+.spot.saved::after{white-space:nowrap}
+.spot.saved:not(.vertical) b{transform:translateY(5px);line-height:1}
+.spot.vertical.saved::after{content:"MY\A CAR";white-space:pre;text-align:center;line-height:1.1;font-size:7px;top:5px}
+@media (min-width: 860px){
+  .topbar{padding-top:10px;border-color:#2a2e35;border-bottom-color:#ffd23f}
+  .content{gap:14px}
 }
-
-
+@media (min-width: 600px) and (max-width: 859px) and (max-height: 480px){
+  .topbar{position:static!important}
+  .app{width:100%;padding-bottom:80px!important}
+  .dock{display:flex;align-items:center;gap:8px;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .quick-save{flex:1.1;min-width:0;padding:6px 0 6px 12px}
+  .dock .floor-tabs{flex:1;gap:6px;padding:6px 12px 6px 0}
+}
+@media (max-width: 859px){
+  .topbar{padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+  .brand-badge{width:32px;height:32px;font-size:18px}
+  .brand-text strong{font-size:15px}
+  .brand-text small{font-size:11px}
+  .content{padding:10px 8px 8px;gap:10px}
+  .col-left,.col-right{gap:10px}
+  .card{padding:12px 14px}
+  .floor-card{padding:10px 8px 8px}
+  .floor-card-head{align-items:center;margin-bottom:8px;padding:0 6px}
+  .floor-now{flex-direction:row;align-items:center;gap:8px}
+  .floor-now-value{font-size:28px}
+  .legend{flex-direction:row;gap:10px}
+  .map{min-width:0;height:clamp(350px, calc(100dvh - 346px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 520px)}
+  .zone-title{font-size:13px;padding:2px 8px}
+  .building-label{padding:2px 6px;font-size:10px;gap:4px}
+  .stair svg{width:19px;height:15px}
+  .ramp{font-size:10px}.ramp::before{font-size:12px;margin-right:2px}
+}
   </style>
 </head>
 <body>
@@ -648,10 +692,19 @@ input::placeholder,textarea::placeholder{color:#7d848e}
 
     <main class="content">
       <div class="col-left">
+        <section class="card current-card" id="currentCard" aria-live="polite">
+          <div class="current-top">
+            <span class="current-card-label">내 차 위치</span>
+            <span id="currentTime"></span>
+          </div>
+          <strong id="currentPlace">아직 저장 안 됨</strong>
+          <span id="currentMemo" class="muted">지도에서 번호 블록을 선택하세요.</span>
+        </section>
+
         <section class="card floor-card">
           <div class="floor-card-head">
             <div class="floor-now">
-              <span class="floor-now-label">현재 층</span>
+              <span class="floor-now-label">보는 층</span>
               <span class="floor-now-value" id="floorBig">B3</span>
             </div>
             <div class="legend">
@@ -663,12 +716,6 @@ input::placeholder,textarea::placeholder{color:#7d848e}
           <div class="map-wrap">
             <div class="map" id="map"></div>
           </div>
-        </section>
-
-        <section class="card current-card">
-          <span class="current-card-label">현재 위치</span>
-          <strong id="currentPlace">아직 저장 안 됨</strong>
-          <span id="currentMemo" class="muted">지도에서 번호 블록을 선택하세요.</span>
         </section>
 
         <div class="dock">
@@ -739,8 +786,14 @@ input::placeholder,textarea::placeholder{color:#7d848e}
     const floors = ["지상층", "B1층", "B2층", "B3층"];
     const floorShort = { "지상층": "GL", "B1층": "B1", "B2층": "B2", "B3층": "B3" };
     const state = load();
-    let activeFloor = state.activeFloor || "B3층";
+    // 저장된 차가 있으면 그 층부터 보여 줌(전에는 마지막에 눌러 본 층이 열렸음)
+    let activeFloor = (state.current && floors.includes(state.current.floor) && state.current.floor) || state.activeFloor || "B3층";
     let selected = null;
+    let justSaved = false;   // 방금 저장한 칸을 아직 고르고 있는 동안만 true
+    let formOwner = null;    // 입력칸 내용이 어느 칸의 저장된 기록에서 온 것인지(새로 적는 중이면 null)
+    let dirty = false;       // 저장하지 않은 글이 있으면 true
+    let viewing = false;     // 지난 기록을 눌러 보기만 하는 중이면 true(저장 버튼을 끔)
+    let hiddenAt = 0;
 
     const tabs = document.getElementById("tabs");
     const map = document.getElementById("map");
@@ -753,6 +806,8 @@ input::placeholder,textarea::placeholder{color:#7d848e}
     const clear = document.getElementById("clear");
     const currentPlace = document.getElementById("currentPlace");
     const currentMemo = document.getElementById("currentMemo");
+    const currentTime = document.getElementById("currentTime");
+    const currentCard = document.getElementById("currentCard");
     const historyList = document.getElementById("historyList");
     const qsLabel = document.getElementById("qsLabel");
     const qsSave = document.getElementById("qsSave");
@@ -765,14 +820,14 @@ input::placeholder,textarea::placeholder{color:#7d848e}
 
     const standardSpots = [
       [1,1,11,4,76,10], [1,2,11,22,76,10], [1,3,11,34,76,10], [1,4,10,55,76,10], [1,5,11,88,76,10],
-      [2,1,3,4,13,70,"vertical"], [2,2,24,4,51,10], [2,3,24,22,51,10], [2,4,24,34,51,10], [2,5,24,55,51,10], [2,6,24,67,51,10], [2,7,84,4,13,70,"vertical"], [2,8,64,88,34,10],
-      [3,1,2,4,15,70,"vertical"], [3,2,20,4,76,10], [3,3,30,22,68,10], [3,4,30,34,68,10], [3,5,30,55,68,10], [3,6,30,67,68,10], [3,7,30,88,68,10]
+      [2,1,2,4,17,70,"vertical"], [2,2,23,4,54,10], [2,3,23,22,54,10], [2,4,23,34,54,10], [2,5,23,55,54,10], [2,6,23,67,54,10], [2,7,81,4,17,70,"vertical"], [2,8,64,88,34,10],
+      [3,1,2,4,18,70,"vertical"], [3,2,24,4,72,10], [3,3,30,22,68,10], [3,4,30,34,68,10], [3,5,30,55,68,10], [3,6,30,67,68,10], [3,7,30,88,68,10]
     ];
 
     const groundSpots = [
       [1,5,11,64,76,10], [1,6,12,86,76,10],
       [2,2,14,4,64,10],
-      [3,1,68,4,15,70,"vertical"]
+      [3,1,67,4,18,70,"vertical"]
     ];
 
     const ramps = {
@@ -783,19 +838,19 @@ input::placeholder,textarea::placeholder{color:#7d848e}
     };
 
     const stairs = {
-      "지상층": [[1,-12,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,85,3,16,13], [3,69,64,16,13]],
-      "B1층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]],
-      "B2층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]],
-      "B3층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,69,64,16,13]]
+      "지상층": [[1,-12,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,85,3,16,13], [3,80,64,16,13]],
+      "B1층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,80,64,16,13]],
+      "B2층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,80,64,16,13]],
+      "B3층": [[1,-11,51,22,12], [2,14,3,15,13], [2,75,3,15,13], [3,84,3,17,13], [3,80,64,16,13]]
     };
 
     const buildingLabels = [
-      ["107동", 13, 10],
-      ["101동", 23, 86],
-      ["108동", 46, 10],
-      ["103동", 50, 92],
-      ["109동", 82, 10],
-      ["104동", 75, 86],
+      ["107동", 14, 5.5],
+      ["101동", 20, 94.5],
+      ["108동", 47, 5.5],
+      ["103동", 47, 94.5],
+      ["109동", 83, 5.5],
+      ["104동", 77, 94.5],
       ["105동", 70, 25]
     ];
 
@@ -804,11 +859,76 @@ input::placeholder,textarea::placeholder{color:#7d848e}
 
     chips.addEventListener("click", (event) => {
       const chip = event.target.closest(".chip");
-      if (chip) chip.classList.toggle("active");
+      if (!chip) return;
+      chip.classList.toggle("active");
+      touched();
     });
+    detail.addEventListener("change", touched);
+    memo.addEventListener("input", touched);
+
+    // 저장한 뒤 메모를 더 적으면 저장 버튼을 다시 켬
+    function touched() {
+      dirty = true;
+      syncQuick();
+    }
+
+    function unselect() {
+      selected = null;
+      justSaved = false;
+      viewing = false;
+      picked.value = "";
+      save.disabled = true;
+      if (formOwner) clearForm();
+    }
+
+    function fillForm(record) {
+      detail.value = record.detail || "";
+      memo.value = record.memo || "";
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.classList.toggle("active", (record.tags || []).includes(chip.textContent.trim()));
+      });
+      formOwner = record;
+      dirty = false;
+    }
+
+    // 새로 적은 것은 그대로 두고 빈칸만 저장된 내용으로 채움
+    function fillBlanks(record) {
+      if (!detail.value) detail.value = record.detail || "";
+      if (!memo.value.trim()) memo.value = record.memo || "";
+      if (!document.querySelector(".chip.active")) {
+        document.querySelectorAll(".chip").forEach((chip) => {
+          chip.classList.toggle("active", (record.tags || []).includes(chip.textContent.trim()));
+        });
+      }
+      formOwner = record;
+    }
+
+    function formEmpty() {
+      return !detail.value && !memo.value.trim() && !document.querySelector(".chip.active");
+    }
+
+    // 같은 앱이 두 곳(홈 화면·브라우저)에 열려 있어도 최신 기록을 기준으로 함
+    function refresh() {
+      const latest = load();
+      state.current = latest.current || null;
+      state.history = latest.history || [];
+    }
+
+    function savedRecently(record) {
+      return !!record && Date.now() - new Date(record.savedAt) < 3 * 3600000;
+    }
+
+    function clearForm() {
+      detail.value = "";
+      memo.value = "";
+      document.querySelectorAll(".chip.active").forEach((chip) => chip.classList.remove("active"));
+      formOwner = null;
+      dirty = false;
+    }
 
     save.addEventListener("click", () => {
-      if (!selected) return;
+      if (!selected || viewing) return;
+      refresh();
       const record = {
         ...selected,
         detail: detail.value,
@@ -816,10 +936,21 @@ input::placeholder,textarea::placeholder{color:#7d848e}
         tags: [...document.querySelectorAll(".chip.active")].map((chip) => chip.textContent.trim()),
         savedAt: new Date().toISOString()
       };
-      state.current = record;
-      state.activeFloor = activeFloor;
-      state.history = [record, ...(state.history || [])].slice(0, 20);
-      persist();
+      const history = state.history || [];
+      const editing = same(state.current, record) && savedRecently(state.current) && notes(state.current) !== notes(record)
+        && !!history[0] && history[0].savedAt === state.current.savedAt;
+      if (editing) record.savedAt = state.current.savedAt;   // 조금 전 저장한 칸에 메모만 고친 것: 시간과 줄 수는 그대로
+      const next = {
+        current: record,
+        activeFloor: record.floor,
+        history: [record, ...(editing ? history.slice(1) : history)].slice(0, 20)
+      };
+      if (!persist({ ...state, ...next })) return;
+      Object.assign(state, next);
+      activeFloor = record.floor;
+      justSaved = true;
+      formOwner = record;
+      dirty = false;
       renderAll();
     });
 
@@ -834,19 +965,21 @@ input::placeholder,textarea::placeholder{color:#7d848e}
         qsSave.disabled = true;
         return;
       }
-      qsLabel.textContent = label(selected);
+      qsLabel.textContent = viewing ? `${label(selected)} (지난 기록)` : label(selected);
       qsLabel.classList.remove("empty");
-      const done = same(state.current, selected);
+      const done = justSaved && !dirty && same(state.current, selected);
       qsSave.textContent = done ? "저장됨 ✓" : "저장";
       qsSave.classList.toggle("done", !!done);
-      qsSave.disabled = !!done;
+      qsSave.disabled = !!done || viewing;
     }
 
     clear.addEventListener("click", () => {
       if (!state.current) return;
       if (!confirm("현재 저장된 위치를 지울까요?")) return;
+      refresh();
+      if (!persist({ ...state, current: null })) return;
       state.current = null;
-      persist();
+      unselect();
       renderAll();
     });
 
@@ -859,6 +992,8 @@ input::placeholder,textarea::placeholder{color:#7d848e}
 
     function placeTabs() {
       const wideMq = window.matchMedia("(min-width: 860px)");
+      // 내 차 카드: 폰은 맨 위, 넓은 화면은 오른쪽 맨 위(지도가 한 화면에 들어오게)
+      document.querySelector(wideMq.matches ? ".col-right" : ".col-left").prepend(currentCard);
       const head = document.querySelector(".floor-card-head");
       const dock = document.querySelector(".dock");
       if (wideMq.matches) head.insertBefore(tabs, head.querySelector(".legend"));
@@ -874,9 +1009,11 @@ input::placeholder,textarea::placeholder{color:#7d848e}
         btn.type = "button";
         btn.textContent = floorShort[floor];
         btn.addEventListener("click", () => {
+          refresh();
           activeFloor = floor;
           state.activeFloor = floor;
-          persist();
+          persist(state, true);
+          if (selected && selected.floor !== floor) unselect();   // 다른 층 칸이 잘못 저장되지 않게
           renderAll();
         });
         tabs.appendChild(btn);
@@ -916,10 +1053,18 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       btn.style.width = `${w}%`;
       btn.style.height = `${h}%`;
       btn.innerHTML = `<b>${number}</b>`;
+      btn.setAttribute("aria-label", `${zoneId}구역 ${number}번`);
       const item = { floor: activeFloor, zone: zoneId, number };
       if (same(state.current, item)) btn.classList.add("saved");
       if (same(selected, item)) btn.classList.add("selected");
       btn.addEventListener("click", () => {
+        if (formOwner && !same(formOwner, item)) clearForm();   // 지난번 메모가 새 칸에 따라가지 않게
+        if (same(state.current, item) && savedRecently(state.current)) {
+          if (formEmpty()) fillForm(state.current);
+          else if (!formOwner) fillBlanks(state.current);   // 메모를 먼저 적고 칸을 눌러도 아까 적은 내용이 지워지지 않게
+        }
+        justSaved = false;
+        viewing = false;
         selected = item;
         picked.value = label(item);
         save.disabled = false;
@@ -977,14 +1122,23 @@ input::placeholder,textarea::placeholder{color:#7d848e}
     }
 
     function renderCurrent() {
-      if (!state.current) {
+      const car = state.current;
+      currentCard.classList.toggle("none", !car);
+      if (!car) {
         currentPlace.textContent = "아직 저장 안 됨";
-        currentMemo.textContent = "지도에서 번호 블록을 선택하세요.";
+        currentTime.textContent = "";
+        currentMemo.textContent = "지도에서 번호를 누르고 저장하세요.";
+        currentMemo.hidden = false;
         return;
       }
-      currentPlace.textContent = label(state.current);
-      const parts = [state.current.detail, ...(state.current.tags || []), state.current.memo].filter(Boolean);
-      currentMemo.textContent = parts.length ? parts.join(" · ") : "세부 메모 없음";
+      currentPlace.textContent = label(car);
+      currentTime.textContent = savedWhen(car.savedAt);
+      currentMemo.textContent = notes(car);
+      currentMemo.hidden = !currentMemo.textContent;
+    }
+
+    function notes(record) {
+      return [record.detail, ...(record.tags || []), record.memo].filter(Boolean).join(" · ");
     }
 
     function renderHistory() {
@@ -997,19 +1151,18 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       history.forEach((record) => {
         const item = document.createElement("div");
         item.className = "history-item";
-        const parts = [record.detail, ...(record.tags || []), record.memo].filter(Boolean);
-        item.innerHTML = `<strong>${label(record)}</strong><small>${formatDate(record.savedAt)}</small><div>${parts.join(" · ") || "세부 메모 없음"}</div>`;
+        [["strong", label(record)], ["small", formatDate(record.savedAt)], ["div", notes(record) || "세부 메모 없음"]].forEach(([tag, text]) => {
+          const el = document.createElement(tag);
+          el.textContent = text;   // 메모에 < 같은 글자가 있어도 적은 그대로 보이게
+          item.appendChild(el);
+        });
         item.addEventListener("click", () => {
           activeFloor = record.floor;
+          unselect();
           selected = { floor: record.floor, zone: record.zone, number: record.number };
-          picked.value = label(selected);
-          detail.value = record.detail || "";
-          memo.value = record.memo || "";
-          document.querySelectorAll(".chip").forEach((chip) => {
-            chip.classList.toggle("active", (record.tags || []).includes(chip.textContent.trim()));
-          });
-          save.disabled = false;
+          viewing = true;   // 옛 자리가 내 차 위치로 잘못 저장되지 않게, 지도에서 칸을 눌러야 저장됨
           renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });   // 누른 칸이 보이게 지도로 올라감
         });
         historyList.appendChild(item);
       });
@@ -1027,6 +1180,33 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       return new Date(value).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
+    function savedWhen(value) {
+      const at = new Date(value);
+      const now = new Date();
+      if (isNaN(at)) return "";
+      const time = at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+      const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const days = Math.round((day(now) - day(at)) / 86400000);
+      if (days <= 0) return `오늘 ${time}`;
+      if (days === 1) return `어제 ${time}`;
+      return `${at.getMonth() + 1}월 ${at.getDate()}일 ${time} · ${days}일 전`;
+    }
+
+    // 앱을 켜 둔 채 다시 열어도 새로 켠 것처럼: 최신 기록, 내 차가 있는 층, 맞는 '오늘/어제'
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      refresh();
+      const writing = (selected && !justSaved && !viewing) || dirty;
+      const longAway = Date.now() - hiddenAt > 30 * 60000;   // 30분 넘게 지났으면 고르다 만 것은 버림
+      if (!writing || longAway) {
+        clearForm();
+        unselect();
+        if (state.current && floors.includes(state.current.floor)) activeFloor = state.current.floor;
+      }
+      renderAll();
+    });
+    window.addEventListener("storage", (event) => { if (event.key === KEY) { refresh(); renderAll(); } });
+
     function load() {
       try {
         return JSON.parse(localStorage.getItem(KEY)) || { history: [] };
@@ -1035,14 +1215,34 @@ input::placeholder,textarea::placeholder{color:#7d848e}
       }
     }
 
-    function persist() {
-      localStorage.setItem(KEY, JSON.stringify(state));
+    function persist(next, quiet) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+        return true;
+      } catch {
+        if (!quiet) alert("이 휴대폰에 저장하지 못했어요. 저장 공간이나 브라우저의 사생활 보호 모드를 확인해 주세요.");
+        return false;
+      }
     }
 
+    // 폰이 저장 공간을 비울 때 주차 기록은 남겨 달라고 요청
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+      // 새 화면이 올라오면 한 번만 켜도 바뀌게. 고르거나 적는 중이면 앱을 내릴 때 바꿈
+      const hadOld = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadOld || reloading) return;
+        const busy = () => (selected && !justSaved && !viewing) || dirty;
+        const go = () => { if (reloading || busy()) return; reloading = true; location.reload(); };
+        go();
+        document.addEventListener("visibilitychange", go);
       });
+      navigator.serviceWorker.register("sw.js").then((reg) => {
+        // 끄지 않고 다시 꺼내 쓰는 앱도 새 화면을 받게
+        document.addEventListener("visibilitychange", () => { if (reg && !document.hidden) reg.update().catch(() => {}); });
+      }).catch(() => {});
     }
   </script>
 </body>
